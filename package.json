@@ -1,0 +1,39 @@
+{
+    "name": "black-box",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Flight recorder and undo for AI agents in Jira. Atlassian Forge app.",
+    "license": "MIT",
+    "type": "module",
+    "scripts": {
+        "typecheck": "tsc --noEmit -p tsconfig.json && pnpm --filter console typecheck",
+        "lint": "eslint .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "test": "vitest run",
+        "build:ui": "pnpm --filter console build",
+        "verify": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build:ui",
+        "deploy": "pnpm verify && forge deploy --non-interactive -e development"
+    },
+    "engines": {
+        "node": ">=24.22.1"
+    },
+    "packageManager": "pnpm@10.29.3",
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/node": "^26.6.12",
+        "eslint": "^10.17.0",
+        "jiti": "^2.7.0",
+        "prettier": "^3.10.3",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.76.0",
+        "vitest": "^5.1.2"
+    },
+    "dependencies": {
+        "@forge/api": "^8.6.1",
+        "@forge/events": "^3.0.13",
+        "@forge/kvs": "^2.1.5",
+        "@forge/resolver": "^2.0.2",
+        "zod": "^4.6.7"
+    }
+}

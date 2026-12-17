@@ -1,0 +1,23 @@
+{
+    "compilerOptions": {
+        "target": "ES2024",
+        "lib": ["ES2024", "ESNext.Collection", "ESNext.Array"],
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true,
+        "noImplicitOverride": true,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "useUnknownInCatchVariables": true,
+        "verbatimModuleSyntax": true,
+        "isolatedModules": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "resolveJsonModule": true,
+        "types": ["node"]
+    },
+    "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "eslint.config.ts", "vitest.config.ts"]
+}
