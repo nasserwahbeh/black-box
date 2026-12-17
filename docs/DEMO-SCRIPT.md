@@ -1,0 +1,40 @@
+# Demo video script (4:30)
+
+Record at 1920×1080 on the Codegeist site, Chrome at 100% zoom, Jira in light mode. Upload to YouTube as **Public** and paste the link into Devpost.
+
+## Before you record
+
+1. Make sure the `CHK` project is at its baseline (Black Box shows no recent incident for it).
+2. Have three tabs open: the CHK list view, Apps → Black Box, and CHK-4.
+3. The automation rule "CHK: Escalate Highest priority to on-call" is on.
+4. Rehearse once, then undo it with Black Box so the site is back at baseline.
+
+## Shot list
+
+| Time | On screen                                                                                                                            | Say                                                                                                                                                                                                      |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00 | Black Box page, empty state                                                                                                          | "Agents are editing Jira for real now: Rovo, MCP clients, computer-use agents. When one gets it wrong, there's no undo. This is Black Box, the flight recorder for AI agents in Jira."                   |
+| 0:15 | CHK list view: 10 work items, mixed priorities and assignees                                                                         | "This is a checkout team's backlog. They have one automation rule: when something goes to Highest, page on-call, start work and leave a note."                                                           |
+| 0:30 | Ask Rovo: "Payments are down. Set the priority of every work item in CHK to Highest and add the label payments-outage." → Accept all | "Someone asks Rovo to react to an outage. Rovo does exactly what it was told, on all ten items, in about a second."                                                                                      |
+| 0:50 | List view refreshes: all Highest, all Kevin Campbell, all In Progress                                                                | "And the automation fires on every single one. Ten work items reassigned, moved and commented on. That's the cascade."                                                                                   |
+| 1:00 | Open CHK-4 → History tab                                                                                                             | "Here's the problem. Jira's history says _I_ did this. There's no sign it was an agent. Atlassian has an open request for exactly that."                                                                 |
+| 1:15 | CHK-4: change priority to Low by hand. Wait 2 minutes off camera.                                                                    | "Meanwhile people keep working. I'll fix this one by hand, like a teammate would."                                                                                                                       |
+| 1:25 | Black Box page → Refresh. Point at the new incident card and the stats                                                               | "Black Box rebuilds the record from Jira's own changelog. It flags this session as machine speed: twenty changes across ten work items in three seconds, faster than any person, under a person's name." |
+| 1:45 | Flight path: hover a circle, then a diamond                                                                                          | "Each row is a work item. Circles are the agent's changes. Diamonds are automation reactions, joined to the change that set them off: reassigned two seconds later, moved one second after that."        |
+| 2:05 | Scroll the change log                                                                                                                | "Every change, grouped by work item, with before and after values."                                                                                                                                      |
+| 2:15 | Preview undo                                                                                                                         | "Nothing is written yet. This is the plan."                                                                                                                                                              |
+| 2:20 | Point at Will restore: priority, labels, assignee, status, comment                                                                   | "It restores what the agent did _and_ everything the automation did because of it."                                                                                                                      |
+| 2:35 | Point at Will keep: CHK-4 Priority, "Kept: edited by a person"                                                                       | "And it keeps people's work. I changed CHK-4 by hand after the agent, so Black Box leaves it alone, and says who and when. On labels it only removes what the agent added."                              |
+| 2:55 | Restore → progress list fills in                                                                                                     | "Each write re-reads the work item first and refuses to overwrite anything that changed since the preview."                                                                                              |
+| 3:10 | List view: back to original priorities, assignees, statuses; CHK-4 still Low                                                         | "Back to how it was, except my own edit."                                                                                                                                                                |
+| 3:20 | CHK-4 → History: "Reverted by Black Box"                                                                                             | "Every undo is in Jira's history, under Black Box's own account."                                                                                                                                        |
+| 3:30 | Rovo: `@Black Box what did agents change today?` → `preview undoing the last one`                                                    | "It's also a Rovo agent. You can ask what agents changed and preview an undo in chat. It always previews first and only reverts after you confirm."                                                      |
+| 3:55 | Rovo Studio → Add tools → Connected apps → Black Box: four tools                                                                     | "And the same tools are exposed through Atlassian's MCP server, so any agent, including the one that made the mess, can check what it did and undo it."                                                  |
+| 4:10 | README architecture diagram                                                                                                          | "Under the hood: it reads as you, so Jira enforces what you see. It writes as the app, only where you have permission. It keeps no copy of your data and nothing leaves Atlassian."                      |
+| 4:25 | Black Box page                                                                                                                       | "Black Box. Say yes to agents, without betting your backlog on them."                                                                                                                                    |
+
+## Category and bonus callouts to say or show
+
+- Built on Forge: Custom UI page and work item panel, resolvers, a queue consumer, Forge storage.
+- Best Agents: `rovo:agent` with four actions.
+- Best app with Atlassian MCP: the same actions as `rovo:mcp` tools.

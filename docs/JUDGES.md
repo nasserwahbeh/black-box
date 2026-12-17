@@ -4,7 +4,7 @@ About 10 minutes. You need a Jira Cloud site with Rovo (the Codegeist developmen
 
 ## 1. Install
 
-1. Open the installation link: **INSTALL_LINK**
+1. Open the [installation link](https://developer.atlassian.com/console/install/a0669829-6735-4db2-afae-228abef65a32?signature=AYABeHcU6RjuFsZAF6jV0sh%2FC3UAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBhg4moM5vmYEz6Z%2F4Qo%2FJZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDI%2Bmd8X1LDNIhVmZvgIBEIA7bwqkB%2BHb7QeyXPP0GSi%2F2aAi54mTRNbniLN0VqKmdR7fNhWVj6qLE9dTBvOPsl4VXv3dZ7mutECCj6QAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFVjA%2F1MoMXYB9sTiCq7LknAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMKnx%2BQ%2B3CfOt3ekXqAgEQgDtx52OsN66C6lnAzOzLi%2BKQJVfqCoYO%2FTvLXOn9TuYv4wcpppofYrs6LrifIA5hVJHVUKi9fnQev0UCjgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAdQBccczRCPHZFrW%2Bii5JvMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwrdYP7%2BjC4lL3YfUQCARCAO%2F1Cu4N2Cwf1Dq4FkjuE%2FH48LqlQ5KjskynjLlHpYnHLM3aWbeT4mh%2FDvWegbjftfHpS0UT3dlbaDg9pAgAAAAAMAAAQAAAAAAAAAAAAAAAAAL%2Bfa7lX%2BiHh6cgkVUdnSZr%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLrARGS6gYRcx5KgMr%2Fjhqi67PXw991v0KRGfuhhc2y5w%2BIwmAJgnRTcwRCYs1KV3Sb4BUy2h0jpTUWFpwXmUwXXO4%3D&product=jira).
 2. Choose your site and select **Jira**. Approve the scopes: read and write Jira work, read users, and app storage.
 3. In Jira, open **Apps → Black Box**. With no agent activity yet, it says so. That's the empty state.
 
@@ -72,7 +72,7 @@ The agent only reverts after you confirm in the conversation, and always preview
 
 The same four actions are exposed through the `rovo:mcp` module, so a customer-built agent in Rovo Studio, or any MCP client connected to Atlassian's MCP server, can call them. An external agent can check what it just did and undo its own mistakes.
 
-1. **Rovo Studio → Create agent → Tools**: add the Black Box tools.
+1. **Ask Rovo → agent selector → Create agent → Set up manually → Tools → Add tools → Connected apps → Black Box**: the four tools are listed (Find agent incidents, Preview incident revert, Revert incident, Get revert status).
 2. External clients: a site admin enables the app's tools in Atlassian Administration. The endpoint is `https://mcp.atlassian.com/forge/a0669829-6735-4db2-afae-228abef65a32`.
 
 ## Troubleshooting
