@@ -10,19 +10,20 @@ export interface CascadePolicy {
 export type RelatedIssues = ReadonlyMap<string, ReadonlySet<string>>;
 
 interface Attribution {
-    taintedIds: ReadonlySet<string>;
+    causes: ChangeRecord[];
+    clearedIds: ReadonlySet<string>;
     links: CausalLink[];
 }
 
 const findCause = (
     effect: ChangeRecord,
-    tainted: readonly ChangeRecord[],
+    causes: readonly ChangeRecord[],
     related: RelatedIssues,
     policy: CascadePolicy,
 ): ChangeRecord | undefined => {
     const reachableIssueIds = new Set([effect.issueId, ...(related.get(effect.issueId) ?? [])]);
 
-    return tainted.findLast((candidate) => {
+    return causes.findLast((candidate) => {
         const lagMs = effect.occurredAt - candidate.occurredAt;
 
         return reachableIssueIds.has(candidate.issueId) && lagMs >= 0 && lagMs <= policy.reactionWindowMs;
@@ -32,7 +33,8 @@ const findCause = (
 /**
  * Follows every automation change that happened after the session and links it to the session change,
  * or the earlier automation change, that most plausibly triggered it. Automation reacting to automation
- * is followed transitively, so a whole rule chain is attributed to the session that started it.
+ * is followed transitively, so a whole rule chain is attributed to the session that started it. Automation
+ * whose most recent plausible cause is one of the person's own held-back changes is not attributed.
  */
 export const traceCascade = (
     session: Session,
@@ -42,38 +44,43 @@ export const traceCascade = (
     policy: CascadePolicy,
 ): Incident => {
     const sessionIds = new Set(session.changeIds);
+    const heldBackIds = new Set(session.heldBackIds);
 
     const chronological = [...records]
-        .filter((record) => record.occurredAt >= session.startedAt)
+        .filter((record) => record.occurredAt >= session.startedAt || heldBackIds.has(record.id))
         .sort((left, right) => left.occurredAt - right.occurredAt || left.id.localeCompare(right.id));
 
-    const attribution = chronological.reduce<Attribution & { taintedRecords: ChangeRecord[] }>(
+    const attribution = chronological.reduce<Attribution>(
         (state, record) => {
             if (sessionIds.has(record.id)) {
-                return {
-                    taintedIds: new Set([...state.taintedIds, record.id]),
-                    taintedRecords: [...state.taintedRecords, record],
-                    links: state.links,
-                };
+                return { ...state, causes: [...state.causes, record] };
+            }
+
+            if (heldBackIds.has(record.id)) {
+                return { ...state, causes: [...state.causes, record], clearedIds: new Set([...state.clearedIds, record.id]) };
             }
 
             if (classifyActor(record.actor, accounts) !== 'automation') {
                 return state;
             }
 
-            const cause = findCause(record, state.taintedRecords, related, policy);
+            const cause = findCause(record, state.causes, related, policy);
 
             if (cause === undefined) {
                 return state;
             }
 
+            if (state.clearedIds.has(cause.id)) {
+                return { ...state, causes: [...state.causes, record], clearedIds: new Set([...state.clearedIds, record.id]) };
+            }
+
             return {
-                taintedIds: new Set([...state.taintedIds, record.id]),
-                taintedRecords: [...state.taintedRecords, record],
+                ...state,
+                causes: [...state.causes, record],
                 links: [...state.links, { causeId: cause.id, effectId: record.id, lagMs: record.occurredAt - cause.occurredAt }],
             };
         },
-        { taintedIds: new Set(), taintedRecords: [], links: [] },
+        { causes: [], clearedIds: new Set(), links: [] },
     );
 
     return {

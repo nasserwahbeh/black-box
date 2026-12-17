@@ -15,7 +15,17 @@ export const ACCOUNTS: KnownAccounts = {
     blackBoxAccountId: BLACK_BOX.accountId,
 };
 
-export const SESSION_POLICY: SessionPolicy = { maxGapMs: 90_000, agentChangesPerMinute: 10, minIssuesForSpeedSignal: 3 };
+export const SESSION_POLICY: SessionPolicy = {
+    maxGapMs: 90_000,
+    minPauseMs: 25_000,
+    maxPauseMs: 45_000,
+    pauseFactor: 3,
+    minInterruptionMs: 8_000,
+    interruptionFactor: 4,
+    maxIsolatedSteps: 3,
+    agentChangesPerMinute: 10,
+    minIssuesForSpeedSignal: 3,
+};
 export const CASCADE_POLICY: CascadePolicy = { reactionWindowMs: 120_000 };
 
 /** Builds change records with sequential ids so a test can describe a timeline in a few lines. */

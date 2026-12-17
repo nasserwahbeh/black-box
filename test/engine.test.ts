@@ -176,7 +176,15 @@ describe('revert planning', () => {
         const session = findAgentSession(detectSessions(records, ACCOUNTS, SESSION_POLICY), AGENT.accountId);
         const incident = traceCascade(session, records, ACCOUNTS, NO_RELATIONS, CASCADE_POLICY);
 
-        return planRevert({ incident, records, live, accounts: ACCOUNTS, numericFieldIds: new Set(), shouldDeleteCreatedIssues: false });
+        return planRevert({
+            incident,
+            records,
+            live,
+            accounts: ACCOUNTS,
+            numericFieldIds: new Set(),
+            shouldDeleteCreatedIssues: false,
+            heldBackDisplayMs: 90_000,
+        });
     };
 
     it('restores priority, assignee and status on every untouched work item', () => {
@@ -226,6 +234,7 @@ describe('revert planning', () => {
             accounts: ACCOUNTS,
             numericFieldIds: new Set(),
             shouldDeleteCreatedIssues: false,
+            heldBackDisplayMs: 90_000,
         });
 
         expect(plan.skipped.find((skip) => skip.issueKey === 'BB-1' && skip.fieldName === 'priority')?.reason).toBe('drifted');
@@ -244,6 +253,7 @@ describe('revert planning', () => {
             accounts: ACCOUNTS,
             numericFieldIds: new Set(),
             shouldDeleteCreatedIssues: false,
+            heldBackDisplayMs: 90_000,
         });
 
         expect(
@@ -271,6 +281,7 @@ describe('revert planning', () => {
             accounts: ACCOUNTS,
             numericFieldIds: new Set(),
             shouldDeleteCreatedIssues: false,
+            heldBackDisplayMs: 90_000,
         });
 
         expect(
@@ -302,6 +313,7 @@ describe('revert planning', () => {
             accounts: ACCOUNTS,
             numericFieldIds: new Set(),
             shouldDeleteCreatedIssues: false,
+            heldBackDisplayMs: 90_000,
         });
         const thorough = planRevert({
             incident,
@@ -310,6 +322,7 @@ describe('revert planning', () => {
             accounts: ACCOUNTS,
             numericFieldIds: new Set(),
             shouldDeleteCreatedIssues: true,
+            heldBackDisplayMs: 90_000,
         });
 
         expect(cautious.operations.map((operation) => operation.kind)).toEqual(['delete-comment']);

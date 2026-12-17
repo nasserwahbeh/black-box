@@ -1,6 +1,6 @@
 import { findFieldStrategy, type FieldStrategy, type NumericFieldIds } from './fields';
 import { classifyActor, type KnownAccounts } from './sessions';
-import type { Actor, ChangeRecord, Incident } from './types';
+import type { Actor, ChangeRecord, Incident, Session } from './types';
 
 /** A field's value on the live work item, normalized to the id form Jira uses in changelogs. */
 export type LiveValue = { kind: 'scalar'; raw: string | null } | { kind: 'set'; members: readonly string[] };
@@ -76,6 +76,8 @@ export interface PlanInput {
     numericFieldIds: NumericFieldIds;
     /** Whether work items the session created may be deleted. Off unless the person asks for it. */
     shouldDeleteCreatedIssues: boolean;
+    /** How long after the session ended the person's own held-back changes are still listed as kept. */
+    heldBackDisplayMs: number;
 }
 
 type FieldRecord = ChangeRecord & { transition: NonNullable<ChangeRecord['transition']> };
@@ -93,8 +95,16 @@ const hasTransition = (record: ChangeRecord): record is FieldRecord => {
     return record.kind === 'field' && record.transition !== null;
 };
 
-const describeActorEdit = (record: ChangeRecord, fieldName: string): string => {
-    return `${record.actor.displayName} changed ${fieldName} after the agent. Their work is kept.`;
+const describeActorEdit = (record: ChangeRecord, fieldName: string, session: Session): string => {
+    if (!session.heldBackIds.includes(record.id)) {
+        return `${record.actor.displayName} changed ${fieldName} after the agent. Their work is kept.`;
+    }
+
+    const action =
+        record.kind === 'field' ? `changed ${fieldName}` : record.kind === 'comment-created' ? 'commented' : 'created this work item';
+    const when = record.occurredAt < session.startedAt ? 'shortly before the agent started' : 'after a pause at the end of the agent run';
+
+    return `${record.actor.displayName} ${action} ${when}. It looks like their own edit, so it is kept.`;
 };
 
 const buildFieldHistories = (input: PlanInput, taintedIds: ReadonlySet<string>): FieldHistory[] => {
@@ -145,6 +155,7 @@ const planScalar = (
     history: FieldHistory,
     strategy: Extract<FieldStrategy, { kind: 'scalar' | 'status' }>,
     live: LiveValue | undefined,
+    session: Session,
 ): RevertOperation | SkippedChange => {
     const first = history.tainted[0];
     const last = history.tainted.at(-1);
@@ -155,7 +166,7 @@ const planScalar = (
     }
 
     if (blocker !== undefined) {
-        return skipFor(history, 'edited-after', describeActorEdit(blocker, history.fieldName), blocker);
+        return skipFor(history, 'edited-after', describeActorEdit(blocker, history.fieldName, session), blocker);
     }
 
     const liveRaw = live?.kind === 'scalar' ? live.raw : null;
@@ -214,6 +225,7 @@ const planSet = (
     history: FieldHistory,
     strategy: Extract<FieldStrategy, { kind: 'set' }>,
     live: LiveValue | undefined,
+    session: Session,
 ): (RevertOperation | SkippedChange)[] => {
     const netChange = history.tainted.reduce(
         (net, record) => {
@@ -260,7 +272,7 @@ const planSet = (
         return skipFor(
             { ...history, fieldName: `${history.fieldName} "${member}"` },
             'edited-after',
-            describeActorEdit(blocker, `${history.fieldName} "${member}"`),
+            describeActorEdit(blocker, `${history.fieldName} "${member}"`, session),
             blocker,
         );
     });
@@ -327,6 +339,32 @@ const planCreations = (input: PlanInput, taintedIds: ReadonlySet<string>): (Reve
         });
 };
 
+const explainHeldBack = (input: PlanInput, explained: readonly SkippedChange[], maxAt: number): SkippedChange[] => {
+    const session = input.incident.session;
+    const heldBackIds = new Set(session.heldBackIds);
+
+    return input.records
+        .filter((record) => heldBackIds.has(record.id) && record.occurredAt <= maxAt)
+        .filter((record) => {
+            return !explained.some(
+                (skip) => skip.issueKey === record.issueKey && skip.blockingAt === record.occurredAt && skip.blockingActor !== null,
+            );
+        })
+        .map((record): SkippedChange => {
+            const fieldName = record.transition?.fieldName ?? (record.kind === 'comment-created' ? 'Comment' : 'Work item');
+
+            return {
+                issueKey: record.issueKey,
+                fieldName,
+                reason: 'edited-after',
+                detail: describeActorEdit(record, fieldName, session),
+                blockingActor: record.actor,
+                blockingAt: record.occurredAt,
+                sourceChangeIds: [],
+            };
+        });
+};
+
 const isOperation = (entry: RevertOperation | SkippedChange): entry is RevertOperation => {
     return 'kind' in entry;
 };
@@ -362,10 +400,18 @@ export const planRevert = (input: PlanInput): RevertPlan => {
 
             const live = liveFields.get(history.fieldId);
 
-            return strategy.kind === 'set' ? planSet(history, strategy, live) : [planScalar(history, strategy, live)];
+            return strategy.kind === 'set'
+                ? planSet(history, strategy, live, input.incident.session)
+                : [planScalar(history, strategy, live, input.incident.session)];
         });
 
-    const entries = [...fieldEntries, ...planCreations(input, taintedIds)];
+    const plannedEntries = [...fieldEntries, ...planCreations(input, taintedIds)];
+    const heldBackEntries = explainHeldBack(
+        input,
+        plannedEntries.filter((entry): entry is SkippedChange => !isOperation(entry)),
+        input.incident.session.endedAt + input.heldBackDisplayMs,
+    );
+    const entries = [...plannedEntries, ...heldBackEntries];
 
     return {
         incidentId: input.incident.session.id,

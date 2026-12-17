@@ -67,6 +67,16 @@ flowchart LR
 - **The plan is never trusted from the browser.** Starting a revert sends only the incident id. The server re-plans from a fresh read and stores the plan as a job, and a queue consumer applies it.
 - **Idempotent.** A job id is a hash of incident, person and plan size, so pressing Undo twice queues one revert. A redelivered queue message resumes after the last saved result. Each write re-checks Jira first, so running a plan again changes nothing.
 
+### Telling the agent from the person
+
+An agent that acts as a person shares that person's account, so Black Box separates the two by pace:
+
+- A run on a person's account ends at a pause longer than 25 seconds, or up to 45 seconds if the run itself is slow. An agent that thinks for 10 to 20 seconds between tool calls stays in one piece.
+- Up to three changes at the start or end of a run, set apart by a pause of more than 8 seconds that is also over four times the run's usual gap, are treated as the person's own work. So are later changes made at a clearly slower pace after such a pause.
+- Those changes are never undone. They are listed under "Will keep", they block restoring the field (or the label) they touched, and automation that reacted to them is not counted as part of the incident.
+
+This is a heuristic and it leans towards keeping. An agent's own last edit after a long think may be left in place, and an agent that stalls for longer than the limit is split into separate runs, a small one of which may not be flagged. In the other direction, an edit a person makes by hand in the middle of the agent's run, or within seconds of it, looks identical in Jira's history and is undone with the run. Check the plan before pressing Undo. App accounts are never split this way.
+
 ### Code layout
 
 ```

@@ -54,6 +54,8 @@ export interface Session {
     peakChangesPerMinute: number;
     confidence: SessionConfidence;
     reason: string;
+    /** Changes the same account made around an agent run that look like the person's own work. They are never undone. */
+    heldBackIds: string[];
 }
 
 /** A causal edge: `effectId` was most likely made by automation reacting to `causeId`. */

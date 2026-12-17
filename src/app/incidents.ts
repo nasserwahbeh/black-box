@@ -1,7 +1,7 @@
 import type { ActorView, ChangeView, IncidentView, OverviewView, PlannedOperationView, RevertPlanView, SkippedView } from '../contract';
 import { traceCascade } from '../domain/cascade';
 import { planRevert, type RevertOperation, type RevertPlan } from '../domain/revert-plan';
-import { classifyActor, detectSessions } from '../domain/sessions';
+import { classifyActor, detectSessions, locateSession } from '../domain/sessions';
 import type { Actor, ChangeRecord, Incident, Session } from '../domain/types';
 import { loadSiteActivity, type SiteActivity } from '../infra/activity-source';
 import { checkIssuePermissions, type IssuePermission } from '../infra/permissions';
@@ -173,11 +173,10 @@ export const getIssueIncidents = async (viewer: ViewerScope, issueId: string): P
         .filter((incident) => incident.changes.some((change) => change.issueId === issueId));
 };
 
-const findIncident = (incidentId: string, activity: SiteActivity, config: SiteConfig): Incident | null => {
-    const sessions = detectSessions(activity.records, config.accounts, SESSION_POLICY);
-    const session = sessions.find((candidate) => candidate.id === incidentId);
+const findIncident = (incidentId: string, startedAt: number, activity: SiteActivity, config: SiteConfig): Incident | null => {
+    const session = locateSession(activity.records, incidentId, startedAt, config.accounts, SESSION_POLICY);
 
-    return session === undefined ? null : traceCascade(session, activity.records, config.accounts, activity.related, CASCADE_POLICY);
+    return session === null ? null : traceCascade(session, activity.records, config.accounts, activity.related, CASCADE_POLICY);
 };
 
 /** Changelog field names are lower case for system fields (priority); people expect Priority. */
@@ -240,8 +239,8 @@ export const planIncidentRevert = async (
     }
 
     const config = await getSiteConfig();
-    const activity = await loadVisibleActivity({ ...viewer, issueKeys: [] }, parsed.startedAt, config);
-    const incident = findIncident(incidentId, activity, config);
+    const activity = await loadVisibleActivity({ ...viewer, issueKeys: [] }, parsed.startedAt - SESSION_POLICY.maxGapMs, config);
+    const incident = findIncident(incidentId, parsed.startedAt, activity, config);
 
     if (incident === null) {
         return null;
@@ -254,6 +253,7 @@ export const planIncidentRevert = async (
         accounts: config.accounts,
         numericFieldIds: config.numericFieldIds,
         shouldDeleteCreatedIssues,
+        heldBackDisplayMs: SESSION_POLICY.maxGapMs,
     });
 
     const grants = await checkIssuePermissions(
