@@ -1,0 +1,142 @@
+modules:
+    jira:globalPage:
+        - key: black-box-console
+          resource: console
+          resolver:
+              function: fn-resolver
+          title: Black Box
+          icon: resource:console;icon.svg
+          layout: native
+    jira:issuePanel:
+        - key: black-box-issue-panel
+          resource: console
+          resolver:
+              function: fn-resolver
+          title: Black Box
+          icon: resource:console;icon.svg
+    consumer:
+        - key: revert-consumer
+          queue: revert-queue
+          function: fn-revert-consumer
+    rovo:agent:
+        - key: black-box-agent
+          name: Black Box
+          description: Finds what AI agents and their automation chains changed in Jira, and safely undoes it while keeping people's later work.
+          icon: resource:console;icon.svg
+          prompt: resource:agent;prompt.md
+          conversationStarters:
+              - What did agents change in Jira today?
+              - Undo what the last agent session did
+              - Did anything change my project at machine speed this week?
+          actions:
+              - find-agent-incidents
+              - preview-incident-revert
+              - revert-incident
+              - get-revert-status
+    rovo:mcp:
+        - key: black-box-mcp
+          name: Black Box
+          tools:
+              - find-agent-incidents
+              - preview-incident-revert
+              - revert-incident
+              - get-revert-status
+    action:
+        - key: find-agent-incidents
+          name: Find agent incidents
+          function: fn-find-incidents
+          actionVerb: GET
+          description: List recent bursts of Jira changes made at machine speed by AI agents, with the automation reactions they set off. Use when someone asks what an agent changed or wants to undo it. Returns incident ids.
+          inputs:
+              hours:
+                  title: Hours to look back
+                  type: integer
+                  required: false
+                  description: How many hours back to look, from 1 to 168. Defaults to 24.
+              projectKey:
+                  title: Project key
+                  type: string
+                  required: false
+                  description: Only look at this Jira project, for example BB.
+        - key: preview-incident-revert
+          name: Preview incident revert
+          function: fn-preview-revert
+          actionVerb: GET
+          description: Show what undoing one agent incident would restore and what it keeps because a person edited it later. Writes nothing. Always call this and show the result before reverting.
+          inputs:
+              incidentId:
+                  title: Incident id
+                  type: string
+                  required: true
+                  description: The incident id returned by Find agent incidents.
+              includeCreatedWorkItems:
+                  title: Delete created work items
+                  type: boolean
+                  required: false
+                  description: Also delete work items the agent created, when nobody else has touched them. Defaults to false.
+        - key: revert-incident
+          name: Revert incident
+          function: fn-revert-incident
+          actionVerb: UPDATE
+          description: Undo one agent incident, restoring what the agent and its automation chain changed and keeping anything a person edited later. Only call after a preview and explicit user confirmation.
+          inputs:
+              incidentId:
+                  title: Incident id
+                  type: string
+                  required: true
+                  description: The incident id returned by Find agent incidents.
+              includeCreatedWorkItems:
+                  title: Delete created work items
+                  type: boolean
+                  required: false
+                  description: Also delete work items the agent created, when nobody else has touched them. Defaults to false.
+        - key: get-revert-status
+          name: Get revert status
+          function: fn-get-revert-status
+          actionVerb: GET
+          description: Report the progress and outcome of a revert started by Revert incident.
+          inputs:
+              jobId:
+                  title: Job id
+                  type: string
+                  required: true
+                  description: The job id returned by Revert incident.
+    function:
+        - key: fn-resolver
+          handler: index.resolver
+        - key: fn-revert-consumer
+          handler: index.revertConsumer
+          timeoutSeconds: 900
+        - key: fn-find-incidents
+          handler: index.findIncidents
+        - key: fn-preview-revert
+          handler: index.previewRevert
+        - key: fn-revert-incident
+          handler: index.revertIncident
+        - key: fn-get-revert-status
+          handler: index.getRevertStatus
+resources:
+    - key: console
+      path: static/console/build
+    - key: agent
+      path: agent
+permissions:
+    scopes:
+        - read:jira-work
+        - write:jira-work
+        - read:jira-user
+        - storage:app
+app:
+    rovo:
+        tag: blackbox
+        description: Find and safely undo what AI agents and their automation chains changed in Jira.
+        keywords:
+            - undo
+            - agents
+            - audit
+            - revert
+    runtime:
+        name: nodejs24.x
+        memoryMB: 512
+        architecture: arm64
+    id: ari:cloud:ecosystem::app/a0669829-6735-4db2-afae-228abef65a32
