@@ -117,5 +117,4 @@ export type BlackBoxResolvers = {
     getRevertPlan: (input: { incidentId: string; shouldDeleteCreatedIssues: boolean }) => RevertPlanView | null;
     startRevert: (input: { incidentId: string; shouldDeleteCreatedIssues: boolean }) => StartRevertOutcome;
     getRevertJob: (input: { jobId: string }) => RevertJobView | null;
-    listRevertJobs: () => RevertJobView[];
 };

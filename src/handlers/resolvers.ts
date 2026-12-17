@@ -2,7 +2,7 @@ import Resolver from '@forge/resolver';
 import { z } from 'zod';
 
 import { getIssueIncidents, getOverview, planIncidentRevert, type ViewerScope } from '../app/incidents';
-import { getRevertJob, listRevertJobs, markRevertedIncidents, startRevert } from '../app/revert-jobs';
+import { getRevertJob, markRevertedIncidents, startRevert } from '../app/revert-jobs';
 import type { IssueActivityView, OverviewView, RevertJobView, RevertPlanView, StartRevertOutcome } from '../contract';
 import { logger } from '../infra/logger';
 
@@ -100,12 +100,8 @@ resolver.define('startRevert', ({ payload, context }): Promise<StartRevertOutcom
     });
 });
 
-resolver.define('getRevertJob', ({ payload }): Promise<RevertJobView | null> => {
-    return guard('getRevertJob', async () => getRevertJob(parseInput(JobInputSchema, payload).jobId));
-});
-
-resolver.define('listRevertJobs', (): Promise<RevertJobView[]> => {
-    return guard('listRevertJobs', listRevertJobs);
+resolver.define('getRevertJob', ({ payload, context }): Promise<RevertJobView | null> => {
+    return guard('getRevertJob', async () => getRevertJob(parseInput(JobInputSchema, payload).jobId, readViewer(context).accountId));
 });
 
 /** The resolver behind the console page and the work item panel. */

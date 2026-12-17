@@ -65,15 +65,17 @@ const saveJob = async (job: StoredJob): Promise<void> => {
     await kvs.set(jobKey(job.id), job);
 };
 
-/** Reads a revert's progress. Returns `null` for an unknown id. */
-export const getRevertJob = async (jobId: string): Promise<RevertJobView | null> => {
+/**
+ * Reads a revert's progress for the person who started it. Results carry values from their work items,
+ * so for anyone else the job does not exist.
+ */
+export const getRevertJob = async (jobId: string, accountId: string): Promise<RevertJobView | null> => {
     const job = await readJob(jobId);
 
-    return job === null ? null : toView(job);
+    return job === null || job.requestedBy !== accountId ? null : toView(job);
 };
 
-/** Lists the most recent reverts, newest first. */
-export const listRevertJobs = async (): Promise<RevertJobView[]> => {
+const listRevertJobs = async (): Promise<RevertJobView[]> => {
     const ids = z
         .array(z.string())
         .catch([])

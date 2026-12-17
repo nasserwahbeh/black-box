@@ -147,9 +147,7 @@ export const revertIncident = async (payload: unknown, context: unknown): Promis
 /** Rovo action and MCP tool: reports a revert's progress and outcome. */
 export const getRevertStatus = async (payload: unknown, context: unknown): Promise<string> => {
     return runAction('get revert status', async () => {
-        readAccountId(context);
-
-        const job = await getRevertJob(JobInputSchema.parse(payload).jobId);
+        const job = await getRevertJob(JobInputSchema.parse(payload).jobId, readAccountId(context));
 
         if (job === null) {
             return 'No revert with that job id.';
