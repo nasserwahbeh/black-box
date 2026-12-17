@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { IncidentView } from '../../../../src/contract';
 import { overviewQuery } from '../api';
 import { formatDay, formatRelative, pluralize } from '../format';
-import { ConfidenceLozenge, IncidentDetail } from '../incident/incident-detail';
+import { IncidentBadges, IncidentDetail } from '../incident/incident-detail';
 import { ActorAvatar, EmptyState, ErrorState, SkeletonRows, Stat } from '../shared/primitives';
 
 const WINDOWS: { hours: number; label: string }[] = [
@@ -40,7 +40,7 @@ function IncidentList({
                         <ActorAvatar actor={incident.actor} size="small" />
                         <span className="incident-card-body">
                             <span className="incident-card-title">
-                                {incident.actor.displayName} <ConfidenceLozenge confidence={incident.confidence} />
+                                {incident.actor.displayName} <IncidentBadges incident={incident} />
                             </span>
                             <span className="muted">
                                 {pluralize(incident.issues.length, 'work item')} · {pluralize(incident.agentChangeCount, 'change')} ·{' '}

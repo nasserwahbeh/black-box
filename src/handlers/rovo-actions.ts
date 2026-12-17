@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { getOverview, planIncidentRevert } from '../app/incidents';
-import { getRevertJob, startRevert } from '../app/revert-jobs';
+import { getRevertJob, markRevertedIncidents, startRevert } from '../app/revert-jobs';
 import type { IncidentView } from '../contract';
 import { logger } from '../infra/logger';
 
@@ -42,7 +42,7 @@ const summarizeIncident = (incident: IncidentView): string => {
     const when = new Date(incident.startedAt).toISOString();
 
     return [
-        `Incident ${incident.id}`,
+        `Incident ${incident.id}${incident.revertedAt === null ? '' : ' (already undone by Black Box)'}`,
         `  ${incident.actor.displayName} (${incident.confidence} agent) at ${when}: ${String(incident.agentChangeCount)} changes, ${String(incident.cascadeChangeCount)} automation reactions on ${issueKeys}.`,
         `  Why flagged: ${incident.reason}`,
         ...(incident.laterEditors.length > 0
@@ -80,7 +80,7 @@ export const findIncidents = async (payload: unknown, context: unknown): Promise
 
         return [
             `Found ${String(overview.incidents.length)} agent incident(s) in the last ${String(overview.windowHours)} hours:`,
-            ...overview.incidents.slice(0, MAX_INCIDENTS_IN_ANSWER).map(summarizeIncident),
+            ...(await markRevertedIncidents(overview.incidents.slice(0, MAX_INCIDENTS_IN_ANSWER))).map(summarizeIncident),
             'To undo one, preview it first with its incident id.',
         ].join('\n');
     });

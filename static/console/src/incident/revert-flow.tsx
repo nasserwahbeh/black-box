@@ -121,7 +121,15 @@ function JobProgress({ jobId, onFinished }: { jobId: string; onFinished: () => v
 }
 
 /** Preview, confirm, and watch the undo of one incident. Nothing is written until the person confirms. */
-export function RevertFlow({ incidentId, hasCreatedIssues }: { incidentId: string; hasCreatedIssues: boolean }) {
+export function RevertFlow({
+    incidentId,
+    hasCreatedIssues,
+    revertedAt,
+}: {
+    incidentId: string;
+    hasCreatedIssues: boolean;
+    revertedAt: number | null;
+}) {
     const queryClient = useQueryClient();
     const [isPreviewing, setIsPreviewing] = useState(false);
     const [shouldDeleteCreatedIssues, setShouldDeleteCreatedIssues] = useState(false);
@@ -159,7 +167,11 @@ export function RevertFlow({ incidentId, hasCreatedIssues }: { incidentId: strin
                 >
                     Preview undo
                 </button>
-                <span className="muted">See exactly what will be restored and what will be kept before anything changes.</span>
+                <span className="muted">
+                    {revertedAt === null
+                        ? 'See exactly what will be restored and what will be kept before anything changes.'
+                        : `Undone ${formatDay(revertedAt)}. Preview again to confirm nothing is left to restore.`}
+                </span>
             </div>
         );
     }

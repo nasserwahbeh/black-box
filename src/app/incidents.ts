@@ -121,6 +121,7 @@ const buildIncidentView = (incident: Incident, activity: SiteActivity, config: S
         cascadeChangeCount: changes.filter((change) => change.origin === 'cascade').length,
         changes,
         laterEditors: [...new Map(laterEditors.map((record) => [record.actor.accountId, toActorView(record.actor)])).values()],
+        revertedAt: null,
     };
 };
 

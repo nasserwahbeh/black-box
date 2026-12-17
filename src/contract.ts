@@ -43,6 +43,8 @@ export interface IncidentView {
     changes: ChangeView[];
     /** People who edited the same work items after the session. */
     laterEditors: ActorView[];
+    /** When a Black Box revert of this incident last finished, if one has. */
+    revertedAt: number | null;
 }
 
 /** The console's main list. */

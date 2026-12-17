@@ -2,7 +2,7 @@ import Resolver from '@forge/resolver';
 import { z } from 'zod';
 
 import { getIssueIncidents, getOverview, planIncidentRevert, type ViewerScope } from '../app/incidents';
-import { getRevertJob, listRevertJobs, startRevert } from '../app/revert-jobs';
+import { getRevertJob, listRevertJobs, markRevertedIncidents, startRevert } from '../app/revert-jobs';
 import type { IssueActivityView, OverviewView, RevertJobView, RevertPlanView, StartRevertOutcome } from '../contract';
 import { logger } from '../infra/logger';
 
@@ -62,7 +62,9 @@ resolver.define('getOverview', ({ payload, context }): Promise<OverviewView> => 
     return guard('getOverview', async () => {
         const input = parseInput(OverviewInputSchema, payload);
 
-        return getOverview(readViewer(context, input.projectKeys), input.hours ?? 24);
+        const overview = await getOverview(readViewer(context, input.projectKeys), input.hours ?? 24);
+
+        return { ...overview, incidents: await markRevertedIncidents(overview.incidents) };
     });
 });
 
@@ -77,7 +79,7 @@ resolver.define('getIssueActivity', ({ context }): Promise<IssueActivityView> =>
 
         const viewer = readViewer(context, parsed.extension?.project?.key === undefined ? [] : [parsed.extension.project.key]);
 
-        return { issueKey: issue.key, incidents: await getIssueIncidents(viewer, issue.id) };
+        return { issueKey: issue.key, incidents: await markRevertedIncidents(await getIssueIncidents(viewer, issue.id)) };
     });
 });
 

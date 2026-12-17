@@ -4,7 +4,7 @@ import { kvs } from '@forge/kvs';
 import { Queue } from '@forge/events';
 import { z } from 'zod';
 
-import type { RevertJobView } from '../contract';
+import type { IncidentView, RevertJobView } from '../contract';
 import type { RevertOperation } from '../domain/revert-plan';
 import { logger } from '../infra/logger';
 import { applyOperation } from '../infra/revert-executor';
@@ -81,6 +81,19 @@ export const listRevertJobs = async (): Promise<RevertJobView[]> => {
     const jobs = await Promise.all(ids.map(readJob));
 
     return jobs.filter((job): job is StoredJob => job !== null).map(toView);
+};
+
+/** Marks each incident with the time its most recent finished revert completed. */
+export const markRevertedIncidents = async (incidents: readonly IncidentView[]): Promise<IncidentView[]> => {
+    const finishedAt = (await listRevertJobs())
+        .filter((job) => job.status === 'done' && job.finishedAt !== null)
+        .reduce<Map<string, number>>((latest, job) => {
+            const previous = latest.get(job.incidentId) ?? 0;
+
+            return new Map(latest).set(job.incidentId, Math.max(previous, job.finishedAt ?? 0));
+        }, new Map());
+
+    return incidents.map((incident) => ({ ...incident, revertedAt: finishedAt.get(incident.id) ?? null }));
 };
 
 /** Why a revert could not be started. */
