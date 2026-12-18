@@ -85,7 +85,3 @@ The hard part of undo is not writing old values back. It's deciding, field by fi
 ## Built with
 
 atlassian-forge, jira, rovo, atlassian-mcp, typescript, react, vite, tanstack-query, zod, vitest, forge-queues, forge-kvs
-
-## AI tools used
-
-Claude Code helped design and write the code, tests and documentation. Every behavior was tested on a live Jira Cloud site before submission.

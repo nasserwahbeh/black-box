@@ -133,7 +133,6 @@ forge install --site <your-site>.atlassian.net --product jira -e development
 - **Category:** Apps for Software Teams.
 - **Bonus prizes:** Best Agents (a `rovo:agent` with four `action` modules) and Best app with Atlassian MCP (the same actions exposed through `rovo:mcp`).
 - **Platform:** Forge (Node.js 24 runtime), Jira REST API, Forge queues, Forge KVS, Custom UI.
-- **AI tools:** Claude Code helped design and write this project. Every behavior was tested on a live Jira Cloud site before submission.
 
 ## License
 
